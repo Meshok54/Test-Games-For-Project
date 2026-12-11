@@ -57,17 +57,43 @@ for(const s of[-6,6])mkPool(20,()=>{const g=new T3.Group();bx(.12,1.4,.12,BM(0x9
 mkPool(40,i=>{const o=new T3.Mesh(new T3.ConeGeometry(1.4,6,6),M(0x061006));o.position.x=(R()<.5?-1:1)*(9+R()*28);o.position.y=3;return o},6);
 for(const o of pool){o.userData.ox=o.position.x;o.userData.oy=o.position.y}
 /* ---------- машина ---------- */
-const car=new T3.Group();scene.add(car);car.add(cam);cam.position.set(-.4,1.15,.1);
-const m1=M(0x17181d),m2=M(0x0b0b0e),seatM=M(0x2a2420,0,.9);
-bx(1.8,.1,4.2,m2,0,.3,.6,car);bx(1.9,.08,3.8,m1,0,1.62,.8,car);
-bx(.1,.6,3.6,m1,-.92,.6,.9,car);bx(.1,.6,3.6,m1,.92,.6,.9,car);
-for(const s of[-1,1]){bx(.1,1.1,.12,m1,s*.9,1.1,-.8,car).rotation.x=.35;bx(.1,1,.14,m1,s*.93,1.1,.8,car);bx(.1,1,.14,m1,s*.93,1.1,2.9,car)}
-bx(1.8,.1,.1,m1,0,1.5,2.95,car);bx(1.8,.12,.1,m1,0,.8,2.95,car);
-bx(1.85,.35,.55,m2,0,.8,-.65,car);bx(1.8,.12,1.6,m1,0,.82,-1.7,car);bx(1.8,.06,.06,M(0x222,0x222),0,1.58,-.4,car);
-const wheel=new T3.Group();wheel.position.set(-.4,.95,-.32);wheel.rotation.x=-.95;car.add(wheel);const tor=new T3.Mesh(new T3.TorusGeometry(.17,.022,8,20),m2);wheel.add(tor);bx(.34,.03,.03,m2,0,0,0,wheel);
-bx(.5,.15,.5,seatM,.45,.5,.2,car);bx(.5,.75,.12,seatM,.45,.9,.5,car);bx(.25,.2,.1,seatM,.45,1.38,.5,car);
-bx(1.7,.14,1.9,seatM,0,.55,1.95,car);bx(1.7,.45,.1,seatM,0,.8,.95,car);
-const mir=bx(.32,.1,.03,M(0x111118,0x000000),0,1.42,-.5,car);
+const car=new T3.Group();scene.add(car);car.add(cam);cam.position.set(-.4,1.32,.1);
+const m1=M(0x17181d,0,.7),m2=M(0x0b0b0e,0,.6),seatM=M(0x221e1c,0,.5),fab=M(0x1b1c20,0,.95),chrome=M(0x8a8a90,0,.25),trim=M(0x2a2b30,0,.4),carpet=M(0x0e0e10,0,1);
+const B=(w,h,d,m,x,y,z)=>bx(w,h,d,m,x,y,z,car),cyl=(r,h,m,x,y,z,rx=0,rz=0)=>{const o=new T3.Mesh(new T3.CylinderGeometry(r,r,h,12),m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);car.add(o);return o};
+const glass=new T3.MeshStandardMaterial({color:0x9bb0c4,transparent:true,opacity:.1,roughness:.04,metalness:.7,depthWrite:false,side:T3.DoubleSide});
+const gl=(w,h,x,y,z,rx,ry)=>{const o=new T3.Mesh(new T3.PlaneGeometry(w,h),glass);o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.renderOrder=5;car.add(o)};
+// стёкла: лобовое, боковые, заднее
+gl(1.75,.75,0,1.28,-.65,-.57,0);gl(3.5,.62,-.93,1.25,1.05,0,Math.PI/2);gl(3.5,.62,.93,1.25,1.05,0,Math.PI/2);gl(1.8,.62,0,1.18,2.96,0,0);
+// пол, потолок
+B(1.8,.1,4.2,carpet,0,.3,.6);B(1.9,.08,3.8,fab,0,1.62,.8);B(.2,.03,.1,M(0x3a3428,0x2a2418),0,1.57,1);
+for(const x of[-.4,.4])B(.5,.03,.22,m2,x,1.54,-.5).rotation.x=.12;
+// двери, стойки, рейлинги
+for(const d of[-1,1]){B(.08,.62,3.6,trim,d*.9,.6,.9);B(.1,.05,3.6,m2,d*.9,.94,.9);B(.1,.07,1.1,fab,d*.83,.88,.2);B(.04,.05,.28,chrome,d*.85,.8,.6);cyl(.1,.03,M(0x050505,0,.9),d*.85,.55,-.15,0,Math.PI/2);cyl(.1,.03,M(0x050505,0,.9),d*.85,.55,1.6,0,Math.PI/2);
+B(.06,.06,3.6,m1,d*.9,1.58,.9);bx(.1,1.1,.12,m1,d*.9,1.15,-.8,car).rotation.x=.35;B(.1,1,.14,m1,d*.93,1.1,.8);B(.1,1,.14,m1,d*.93,1.1,2.9);B(.14,.7,.1,trim,d*.8,.88,2.9)}
+B(1.85,.08,.1,m1,0,1.58,-.45);B(1.8,.1,.1,m1,0,1.5,2.95);B(1.8,.12,.1,m1,0,.8,2.95);
+// торпедо
+B(1.85,.3,.55,m2,0,.8,-.65);B(1.85,.05,.5,trim,0,.945,-.67);B(.55,.13,.22,m2,-.4,.98,-.52);
+const gt=document.createElement('canvas');gt.width=256;gt.height=80;{const x=gt.getContext('2d');x.fillStyle='#060606';x.fillRect(0,0,256,80);for(const cx of[64,192]){x.strokeStyle='#8fd';x.lineWidth=2;x.beginPath();x.arc(cx,42,30,2.3,6.9);x.stroke();for(let i=0;i<=10;i++){const t=2.3+i*.46;x.beginPath();x.moveTo(cx+Math.cos(t)*26,42+Math.sin(t)*26);x.lineTo(cx+Math.cos(t)*30,42+Math.sin(t)*30);x.stroke()}}x.fillStyle='#e82';x.fillRect(120,14,16,6);x.fillStyle='#3c6';x.fillRect(120,26,16,6)}
+{const o=new T3.Mesh(new T3.PlaneGeometry(.46,.14),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(gt),color:0xaaaaaa}));o.position.set(-.4,.99,-.405);o.rotation.x=-.25;car.add(o)}
+const ndl=new T3.Group();ndl.position.set(-.51,.975,-.4);car.add(ndl);bx(.005,.05,.003,BM(0xff4400),0,.025,0,ndl);
+for(const x of[-.02,.14]){B(.12,.06,.02,chrome,x,.89,-.38);for(let i=-1;i<=1;i++)B(.1,.005,.025,BM(0x000000),x,.89+i*.015,-.37)}
+const mdt=B(.3,.2,.03,m2,.5,.9,-.4);mdt.rotation.y=.2;{const k=document.createElement('canvas');k.width=128;k.height=80;const x=k.getContext('2d');x.fillStyle='#04141c';x.fillRect(0,0,128,80);x.fillStyle='#4fc';x.font='9px monospace';['ДЕЛО 10-80','КОД: ТЁМНЫЙ','ОБЪЕКТ: НЕИЗВ.','СВЯЗЬ: НЕТ','> ОСТОРОЖНО'].forEach((t,i)=>x.fillText(t,6,14+i*13));const o=new T3.Mesh(new T3.PlaneGeometry(.26,.16),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(k),color:0x888888}));o.position.set(.5,.9,-.383);o.rotation.y=.2;car.add(o)}
+// консоль, рация, рычаг
+B(.26,.34,.95,m2,.03,.5,.15);B(.24,.09,.14,trim,.03,.72,-.3);for(const[x,c]of[[-.06,0x33ff66],[0,0xff3322],[.06,0xffaa22]])B(.02,.02,.01,BM(c),.03+x,.72,-.225);
+cyl(.012,.14,chrome,.03,.7,.35);sp(.03,m2,.03,.78,.35,car);B(.06,.04,.3,chrome,.03,.68,.6);
+// руль
+const wheel=new T3.Group();wheel.position.set(-.4,.86,-.32);wheel.rotation.x=-.95;car.add(wheel);const tor=new T3.Mesh(new T3.TorusGeometry(.17,.03,10,24),m2);wheel.add(tor);bx(.32,.03,.03,m2,0,0,0,wheel);bx(.03,.17,.03,m2,0,-.09,0,wheel);bx(.07,.07,.03,M(0xaa9040,0,.3),0,0,.01,wheel);cyl(.04,.4,m2,-.4,.76,-.4,1.4,0);
+for(let i=0;i<3;i++)B(.07,.02,.1,m2,-.55+i*.1,.42,-.52);
+// сиденья и ремни
+B(.5,.14,.55,seatM,.45,.48,.2);B(.07,.12,.5,seatM,.2,.52,.2);B(.07,.12,.5,seatM,.7,.52,.2);B(.5,.75,.13,seatM,.45,.9,.52);B(.07,.7,.14,seatM,.2,.9,.5);B(.07,.7,.14,seatM,.7,.9,.5);B(.26,.2,.1,seatM,.45,1.38,.52);cyl(.012,.14,chrome,.39,1.25,.52);cyl(.012,.14,chrome,.51,1.25,.52);
+B(.07,.9,.012,M(0x222226),-.82,1.05,.75).rotation.z=-.25;
+B(1.7,.14,1.9,carpet,0,.55,1.95);B(1.7,.35,.1,seatM,0,.78,.95);
+for(const d of[-1,1]){B(.12,.5,1.9,trim,d*.8,.85,1.95);B(.15,.2,.5,m1,d*.72,.7,1.4);B(.03,.03,1.8,chrome,d*.65,.64,1.95)}
+// зеркало заднего вида
+cyl(.01,.1,m2,0,1.5,-.5);B(.32,.09,.04,m2,0,1.42,-.52);const mir=B(.27,.07,.01,M(0x111118,0,.1),0,1.42,-.495);
+// дворники
+B(.5,.01,.015,m2,-.3,.86,-.95).rotation.y=.1;B(.5,.01,.015,m2,.3,.86,-.95).rotation.y=-.1;
+bx(1.8,.12,1.6,m1,0,.82,-1.7,car);
 const bundle=new T3.Group();bundle.position.set(0,.82,2.0);car.add(bundle);
 {const pm=M(0x101113,0x000000,.25);const b=sp(.35,pm,0,0,0,bundle);b.scale.set(2.1,1,1);sp(.22,pm,.3,.18,.1,bundle);sp(.2,pm,-.35,.15,-.1,bundle);sp(.17,pm,.05,.2,.18,bundle);for(const x of[-.45,0,.45]){const t=new T3.Mesh(new T3.TorusGeometry(.34,.015,6,16),M(0x888878));t.rotation.y=Math.PI/2;t.position.x=x;bundle.add(t)}}
 const dome=new T3.PointLight(0xffe0b0,.4,5);dome.position.set(0,1.45,1);car.add(dome);
@@ -116,7 +142,7 @@ const AN=[
 {at:[0,1.5,1.4],mk:a=>{a.e=[0,1,2,3,4].map(i=>a.add(eyesG(-.6+i*.3,1.56,.2+i*.5,1.2,0xffff44)))},up:a=>a.e.forEach((e,i)=>e.visible=Math.sin(G*2+i*2)>-.6)},//11 глаза на потолке
 {at:[-1.15,1.1,.8],mk:a=>{const f=a.add(faceG(.3,0x555555));f.position.set(-1.2,1.1,.8);fc(f);a.f=f},up:a=>a.f.position.x=-1.2+Math.sin(G*3)*.05},//12 лицо за окном
 {at:[0,.7,1.6],mk:a=>{a.s=a.add(new T3.Group());bx(.8,.02,.22,M(0),0,0,0,a.s);for(let i=0;i<4;i++)bx(.02,.02,.4,M(0),(i-1.5)*.15,0,.2,a.s)},up:a=>a.s.position.set(-.8+(a.age*.35)%1.6,.6,1.4)},//13 ползёт тень
-{at:[.22,.9,-.4],mk:a=>a.add(bx(.2,.06,.02,BM(0x33ff66),.22,.88,-.38,car)),up:(a,dt)=>{$('sub').textContent=WH[Math.floor(G/2.2)%5];if(R()<dt*3)nz(.12,.08,2500)},rm:()=>$('sub').textContent=''},//14 шёпот рации
+{at:[.03,.74,-.25],mk:a=>a.add(bx(.2,.05,.01,BM(0x33ff66),.03,.72,-.22,car)),up:(a,dt)=>{$('sub').textContent=WH[Math.floor(G/2.2)%5];if(R()<dt*3)nz(.12,.08,2500)},rm:()=>$('sub').textContent=''},//14 шёпот рации
 {at:[0,1,2.6],mk:a=>{a.e=[...Array(8)].map(()=>a.add(eyesG(-.8+R()*1.6,.6+R()*.7,2.3+R()*.6,.8,0xeeee33)))},up:a=>a.e.forEach((e,i)=>e.visible=Math.sin(G*3+i*1.7)>-.5)},//15 множество глаз
 {at:[0,1.45,.4]},//16 инверсия цвета
 {at:[0,1.45,.7]},//17 помехи
@@ -151,9 +177,9 @@ sf=monG(1.15);sf.position.set(0,-.05,-.9);const l=new T3.PointLight(0xff2200,4,8
 sf.arms=[-1,1].map(d=>{const a=armG();a.position.set(d*.5,-.35,-2.4);a.rotation.y=-d*.2;cam.add(a);return a});cam.add(sf);
 nz(.9,1.6,9000);nz(.4,1.5,400);tone(180,1,'sawtooth',.6,.2);tone(2200,.6,'square',.25,.3);tone(95,1.2,'square',.5,.4);flash('#fff',1)}
 function upd(dt){T+=dt;el+=dt;
-const tg=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);steer+=(tg-steer)*Math.min(1,dt*6);px+=steer*dt*5;car.position.x=px;car.rotation.y=-steer*.03;wheel.rotation.z=-steer*.8;
+const tg=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);steer+=(tg-steer)*Math.min(1,dt*6);px+=steer*dt*5;car.position.x=px;car.rotation.y=-steer*.03;wheel.rotation.z=-steer*.8;ndl.rotation.z=1.3-(v/32)*2.6;
 v=20+el*.02;dist+=v*dt;look+=((K.Space||K.KeyS||K.ArrowDown||RB?1:0)-look)*Math.min(1,dt*7);
-cam.rotation.y=look*Math.PI-(mx-.5)*1.8;cam.rotation.x=-(my-.5);
+{const d=(mx-.5)*2;cam.rotation.y=look*Math.PI-Math.sign(d)*Math.pow(Math.abs(d),1.4)*1.75;cam.rotation.x=-(my-.5)*1.4}
 for(const o of pool){o.position.z+=v*dt;if(o.position.z>12)o.position.z-=240}
 bundle.position.y+=(.82-bundle.position.y)*Math.min(1,dt*8);
 pol.color.set(Math.floor(G*2.5)%2?0xff1122:0x2244ff);
@@ -185,7 +211,7 @@ if(A){eng.frequency.value=40+v*1.4;dg.gain.value=dread/100*.18;dr.frequency.valu
 hb-=dt;if(hb<=0&&dread>20){hb=60/(60+dread*1.2);tone(60,.15,'sine',.5,.5);setTimeout(()=>tone(55,.15,'sine',.35,.5),160)}
 // HUD
 $('km').textContent=(6*(1-el/300)).toFixed(1);$('pb').style.width=el/3+'%';$('db').style.width=Math.min(100,dread)+'%';
-$('hint').textContent=an.length?(look>.5?'Наведи прицел (+) на голубое кольцо и держи — кольцо заполнится, аномалия исчезнет':'В салоне что-то происходит! Держи ПРОБЕЛ, оглянись и наведи прицел на голубое кольцо'):'Пробел (держать) — оглянуться. Мышь — осмотреться. Следи за дорогой!';
+$('hint').textContent=an.length?(look>.5?'Наведи прицел (+) на голубое кольцо и держи. Кольцо сбоку? Отведи мышь к краю экрана — голова повернётся':'В салоне что-то происходит! Держи ПРОБЕЛ, оглянись и наведи прицел на голубое кольцо. Мышь к краю экрана — повернуть голову'):'Пробел (держать) — оглянуться. Мышь — осмотреться. Следи за дорогой!';
 if(dread>=100)scare();else if(el>=300){st='win';T=0;ov('<h1 style="color:#8c8">ТЫ ДОЕХАЛ</h1><p>Участок. Коллеги открывают багажник...<br>Он пуст. Но на заднем сиденье — вмятина.</p>')}}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;G+=dt;
 if(st=='play')upd(dt);else if(st!='menu'){T+=dt;
@@ -195,7 +221,7 @@ const k=Math.min(1,Math.max(0,(T-.12)/.2));sf.arms.forEach(a=>{a.position.z=-2.4
 shk=3;const fl=$('fl');if(T<.7){fl.style.transition='none';fl.style.background=Math.floor(T*30)%2?'#fff':'#a00';fl.style.opacity=.6}else fl.style.opacity=0;
 if(T>3&&$('ov').style.display!='flex')ov('<h1 style="color:#c00">ОНО ВЫБРАЛОСЬ</h1><small>Enter / клик — ещё раз</small>')}}
 else{cam.rotation.y=Math.sin(G*.2)*.3;pol.intensity=.2}
-shk*=Math.pow(.02,dt);cam.position.set(-.4+(R()-.5)*shk*.06,1.15+(R()-.5)*shk*.06,.1);
+shk*=Math.pow(.02,dt);cam.position.set(-.4+(R()-.5)*shk*.06,1.32+(R()-.5)*shk*.06,.1);
 ren.render(scene,cam)}
 let last=performance.now();
 onkeydown=e=>{K[e.code]=1;if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();if((e.code=='Enter'||e.code=='Space')&&(st=='menu'||(st!='play'&&T>2.5)))start()};
