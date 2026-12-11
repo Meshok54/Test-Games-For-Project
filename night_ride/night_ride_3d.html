@@ -23,7 +23,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 <p><b>A / D</b> или <b>← →</b> — руль.<br><b>Пробел (держать)</b> — оглянуться в салон. <b>Мышь</b> — осматриваться.<br>
 <b>Как убрать аномалию:</b> оглянись, найди <span style="color:#4fe">голубое кольцо</span>, наведи на него прицел (+) и подержи секунду — оно заполнится, и видение исчезнет.<br>
 Если паника дойдёт до предела — тебе конец. Врежешься — тоже. Продержись 5 минут.</p>
-<small>Включи звук и наушники. Кликни или нажми Enter, чтобы начать.</small></div>
+<small>Включи звук и наушники (будет громко). Кликни или нажми Enter, чтобы начать.</small></div>
 <script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -35,7 +35,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 let st='menu',T=0,G=0,el=0,dist=0,v=20,px=2.8,steer=0,look=0,dread=0,shk=0,an=[],objs=[],nextSp=6,nextObj=6,nextMini=15,mini=null,cause='',A,mg,eng,dr,dg,hb=0,warnT=0,mx=.5,my=.5,sf=null,RB=0,fxs='';
 const K={},cp=new T3.Vector3(),cd=new T3.Vector3(),tp=new T3.Vector3();
 /* ---------- сцена ---------- */
-const scene=new T3.Scene();scene.background=new T3.Color(0x03040a);scene.fog=new T3.Fog(0x03040a,15,120);
+const scene=new T3.Scene();scene.background=new T3.Color(0x010206);scene.fog=new T3.Fog(0x010206,6,70);
 const cam=new T3.PerspectiveCamera(72,1,.05,250);cam.rotation.order='YXZ';
 const ren=new T3.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(ren.domElement);const cv=ren.domElement;
 function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=rs;rs();
@@ -46,9 +46,9 @@ const sp=(r,m,x,y,z,p)=>{const o=new T3.Mesh(new T3.SphereGeometry(r,14,10),m);o
 const tex=(f)=>{const k=document.createElement('canvas');k.width=k.height=64;f(k.getContext('2d'));return new T3.CanvasTexture(k)};
 const ringTex=tex(x=>{x.strokeStyle='#4fe';x.lineWidth=5;x.beginPath();x.arc(32,32,24,0,7);x.stroke();x.fillStyle='#4fe';x.beginPath();x.arc(32,32,4,0,7);x.fill()});
 const glowTex=tex(x=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
-scene.add(new T3.HemisphereLight(0x334466,0x080808,.55));const moon=new T3.DirectionalLight(0x6677aa,.25);moon.position.set(-5,10,-3);scene.add(moon);
+scene.add(new T3.HemisphereLight(0x223355,0x040404,.13));const moon=new T3.DirectionalLight(0x6677aa,.06);moon.position.set(-5,10,-3);scene.add(moon);
 // дорога
-const road=new T3.Mesh(new T3.PlaneGeometry(11,500),M(0x1d1d22,0,1));road.rotation.x=-Math.PI/2;road.position.z=-200;scene.add(road);
+const road=new T3.Mesh(new T3.PlaneGeometry(11,500),M(0x121216,0,1));road.rotation.x=-Math.PI/2;road.position.z=-200;scene.add(road);
 const gr=new T3.Mesh(new T3.PlaneGeometry(300,500),M(0x0a120a,0,1));gr.rotation.x=-Math.PI/2;gr.position.set(0,-.03,-200);scene.add(gr);
 for(const s of[-5,5])bx(.15,.02,500,BM(0xaaaaaa),s,.01,-200,scene);
 const pool=[],mkPool=(n,f,step)=>{for(let i=0;i<n;i++){const o=f(i);o.position.z=-i*step;scene.add(o);pool.push(o)}};
@@ -70,29 +70,40 @@ bx(1.7,.14,1.9,seatM,0,.55,1.95,car);bx(1.7,.45,.1,seatM,0,.8,.95,car);
 const mir=bx(.32,.1,.03,M(0x111118,0x000000),0,1.42,-.5,car);
 const bundle=new T3.Group();bundle.position.set(0,.82,2.0);car.add(bundle);
 {const pm=M(0x101113,0x000000,.25);const b=sp(.35,pm,0,0,0,bundle);b.scale.set(2.1,1,1);sp(.22,pm,.3,.18,.1,bundle);sp(.2,pm,-.35,.15,-.1,bundle);sp(.17,pm,.05,.2,.18,bundle);for(const x of[-.45,0,.45]){const t=new T3.Mesh(new T3.TorusGeometry(.34,.015,6,16),M(0x888878));t.rotation.y=Math.PI/2;t.position.x=x;bundle.add(t)}}
-const dome=new T3.PointLight(0xffe0b0,.9,6);dome.position.set(0,1.45,1);car.add(dome);
-const tail=new T3.PointLight(0xff1500,.7,14);tail.position.set(0,.9,3.3);car.add(tail);
-const pol=new T3.PointLight(0x2244ff,.6,6);pol.position.set(0,1,-1.2);car.add(pol);
+const dome=new T3.PointLight(0xffe0b0,.4,5);dome.position.set(0,1.45,1);car.add(dome);
+const tail=new T3.PointLight(0xff1500,.45,12);tail.position.set(0,.9,3.3);car.add(tail);
+const pol=new T3.PointLight(0x2244ff,.35,5);pol.position.set(0,1,-1.2);car.add(pol);
 const hl=new T3.SpotLight(0xfff2c8,2.6,80,.55,.5);hl.position.set(0,.8,-1.5);car.add(hl,hl.target);hl.target.position.set(0,0,-25);
+const torch=new T3.SpotLight(0xcfe0ff,2,9,.42,.7);cam.add(torch,torch.target);torch.target.position.set(0,0,-1);
 /* ---------- звук ---------- */
 function aud(){if(A)return;A=new AudioContext();mg=A.createGain();mg.gain.value=.8;mg.connect(A.destination);eng=A.createOscillator();eng.type='sawtooth';const f=A.createBiquadFilter();f.frequency.value=180;const g=A.createGain();g.gain.value=.06;eng.connect(f);f.connect(g);g.connect(mg);eng.start();dr=A.createOscillator();dg=A.createGain();dg.gain.value=0;dr.connect(dg);dg.connect(mg);dr.start()}
 function tone(f,d,ty='sine',v=.2,s=0){if(!A)return;const o=A.createOscillator(),g=A.createGain(),t=A.currentTime;o.type=ty;o.frequency.setValueAtTime(f,t);if(s)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*s),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(mg);o.start();o.stop(t+d)}
 function nz(d,v=.3,lp=2000){if(!A)return;const n=A.sampleRate*d|0,b=A.createBuffer(1,n,A.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=R()*2-1;const s=A.createBufferSource();s.buffer=b;const f=A.createBiquadFilter();f.frequency.value=lp;const g=A.createGain();g.gain.setValueAtTime(v,A.currentTime);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+d);s.connect(f);f.connect(g);g.connect(mg);s.start()}
 /* ---------- существа ---------- */
 function eyesG(x,y,z,s=1,col=0xff2222){const g=new T3.Group();for(const d of[-1,1]){const e=new T3.Mesh(new T3.SphereGeometry(.03*s,8,8),BM(col));e.position.x=d*.05*s;g.add(e)}g.position.set(x,y,z);return g}
-function faceG(s=1,em=0x1a1814){const g=new T3.Group(),h=sp(.5,M(0xd8d4c4,em,.6),0,0,0,g);h.scale.set(.8,1.1,.9);
-for(const d of[-1,1]){const e=sp(.11,M(0),d*.2,.15,.36,g);e.scale.set(1,1.4,.6);sp(.025,BM(0xff2200),d*.2,.13,.43,g)}
-const mo=sp(.2,M(0x100000),0,-.33,.3,g);mo.scale.set(1,1,.6);g.mouth=mo;
-for(let i=-3;i<=3;i++){const t=new T3.Mesh(new T3.ConeGeometry(.028,.11,5),M(0xddd8c0));t.position.set(i*.055,-.2,.4);t.rotation.x=Math.PI;g.add(t)}
-g.scale.setScalar(s);return g}
+function monG(s=1,em=0x120c0a){const g=new T3.Group(),sk=M(0x9a9585,em,.55),dk=M(0x050202),bone=M(0xcfc8a8,0,.4),vn=M(0x550000,0x330000);
+const hg=new T3.SphereGeometry(.5,36,28),p=hg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.05*Math.sin(x*21+y*8)*Math.cos(z*17+y*11);p.setXYZ(i,x*n*.76,y*n*1.18,z*n*.95)}hg.computeVertexNormals();g.add(new T3.Mesh(hg,sk));
+bx(.62,.07,.16,sk,0,.3,.38,g).rotation.x=-.3;
+for(const d of[-1,1]){const c=sp(.1,sk,d*.29,-.1,.34,g);c.scale.set(1,1.3,.8);const e=sp(.12,dk,d*.19,.16,.4,g);e.scale.set(1,1.2,.6);const i=sp(.03,BM(0xff3300),d*.19,.14,.46,g);i.scale.set(1,1.8,1);sp(.008,BM(0xffffff),d*.19+.01,.16,.49,g);bx(.012,.1,.012,dk,d*.04,-.04,.47,g).rotation.z=d*.2}
+for(let i=0;i<12;i++){const v=bx(.006,.1+R()*.12,.006,vn,(R()-.5)*.44,(R()-.3)*.5,.462,g);v.rotation.z=(R()-.5)*1.2}
+const mb=sp(.27,M(0x1a0303),0,-.33,.25,g);mb.scale.set(1.1,1.2,.6);
+for(let i=0;i<14;i++){const t=new T3.Mesh(new T3.ConeGeometry(.016,.08+R()*.1,4),bone);t.position.set((i-6.5)*.038,-.22,.4-Math.abs(i-6.5)*.012);t.rotation.x=Math.PI;g.add(t)}
+const j=new T3.Group();j.position.set(0,-.25,.12);g.add(j);g.jaw=j;const jw=sp(.3,sk,0,-.22,.2,j);jw.scale.set(.85,.5,.95);
+for(let i=0;i<12;i++){const t=new T3.Mesh(new T3.ConeGeometry(.016,.09+R()*.12,4),bone);t.position.set((i-5.5)*.04,-.04,.3-Math.abs(i-5.5)*.012);j.add(t)}
+bx(.1,.025,.35,M(0x8a2a30,0x220505),0,-.06,.35,j).rotation.x=.25;
+for(let i=0;i<30;i++){const l=.5+R()*1,h=bx(.012,l,.012,dk,(i%2?1:-1)*(.26+R()*.2),.3-l/2+(R()-.5)*.1,-.25+R()*.5,g);h.rotation.z=(R()-.5)*.15}
+const nk=new T3.Mesh(new T3.CylinderGeometry(.13,.17,1,10),sk);nk.position.set(0,-.95,-.05);g.add(nk);
+g.jaw.rotation.x=.12;g.scale.setScalar(s);return g}
+const faceG=monG;
+function armG(){const g=new T3.Group(),m=M(0x6f6a5c,0x0a0806,.6);bx(.08,.08,1.4,m,0,0,.7,g);const h=new T3.Group();h.position.z=1.4;g.add(h);bx(.16,.04,.16,m,0,0,.05,h);g.f=[];for(let i=-2;i<=2;i++){const f=new T3.Group();f.position.set(i*.034,0,.12);bx(.02,.02,.34,m,0,0,.17,f);const c=new T3.Mesh(new T3.ConeGeometry(.012,.07,4),M(0x222018));c.rotation.x=Math.PI/2;c.position.z=.37;f.add(c);h.add(f);g.f.push(f)}return g}
 function handG(col=0xcfc8b8,s=1){const g=new T3.Group(),m=M(col,0x151515,.6);bx(.1*s,.03*s,.1*s,m,0,0,0,g);for(let i=-2;i<=2;i++){const f=bx(.02*s,.02*s,.1*s,m,i*.022*s,0,-.09*s,g);f.rotation.y=i*.12}return g}
 const fc=o=>{car.updateMatrixWorld(true);cam.getWorldPosition(cp);o.lookAt(cp)};
 const WH=['Он видит тебя...','Оглянись','Ты не должен был его брать','Он проснулся','Открой багажник'];
 const txtMesh=()=>{const k=document.createElement('canvas');k.width=256;k.height=128;const x=k.getContext('2d');x.fillStyle='rgba(225,235,240,.85)';x.font='bold 36px Georgia';x.textAlign='center';x.fillText('ОН ЕЩЁ ЖИВ',128,60);for(let i=0;i<6;i++)x.fillRect(30+i*34,68,2,10+R()*30);const m=new T3.Mesh(new T3.PlaneGeometry(.9,.45),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(k),transparent:true,opacity:.8}));m.position.set(-.86,1.05,.9);m.rotation.y=Math.PI/2;return m};
 /* ---------- 24 аномалии ---------- */
 const AN=[
-{at:[0,1.4,1],up:()=>dome.intensity=Math.sin(G*37)*Math.sin(G*11)>-.1?.9:0,rm:()=>dome.intensity=.9},//0 свет мерцает
-{at:[0,1.4,1],mk:()=>dome.color.set(0xff0000),up:()=>dome.intensity=.8+.3*Math.sin(G*6),rm:()=>{dome.color.set(0xffe0b0);dome.intensity=.9}},//1 красный свет
+{at:[0,1.4,1],up:()=>dome.intensity=Math.sin(G*37)*Math.sin(G*11)>-.1?.4:0,rm:()=>dome.intensity=.4},//0 свет мерцает
+{at:[0,1.4,1],mk:()=>dome.color.set(0xff0000),up:()=>dome.intensity=.5+.25*Math.sin(G*6),rm:()=>{dome.color.set(0xffe0b0);dome.intensity=.4}},//1 красный свет
 {at:[.2,1,1.7],mk:a=>a.add(eyesG(.2,.92,1.66,1.6))},//2 глаза в тюке
 {at:[.3,.7,1.2],mk:a=>{a.h=a.add(handG());a.h.position.set(.3,.66,1.2)},up:a=>{a.h.position.z=1.25+Math.min(a.age,2)*.1;a.h.children.forEach((f,i)=>i&&(f.rotation.x=Math.sin(G*4+i)*.4))}},//3 рука на сиденье
 {at:[.55,1,1.3],mk:a=>{const g=a.add(new T3.Group());bx(.4,.6,.2,M(0),0,0,0,g);sp(.13,M(0),0,.42,0,g);g.add(eyesG(0,.42,-.12,.8,0xffffff));g.position.set(.55,.95,1.3)}},//4 силуэт
@@ -130,12 +141,15 @@ else{o.t=3;o.w=1.4;o.x=.5+R()*3.8;const k=new T3.Mesh(new T3.DodecahedronGeometr
 g.position.set(o.x,0,o.z);scene.add(g);objs.push(o)}
 /* ---------- состояние ---------- */
 function start(){aud();A.resume();st='play';T=0;px=2.8;steer=0;el=0;dist=0;dread=0;look=0;shk=0;nextSp=6;nextObj=6;nextMini=15;warnT=0;
-for(const a of an)endAn(a);an=[];for(const o of objs)scene.remove(o.g);objs=[];if(mini&&mini.o)cam.remove(mini.o);mini=null;if(sf){cam.remove(sf);sf=null}
+for(const a of an)endAn(a);an=[];for(const o of objs)scene.remove(o.g);objs=[];if(mini&&mini.o)cam.remove(mini.o);mini=null;if(sf){sf.arms.forEach(a=>cam.remove(a));cam.remove(sf);sf=null}
 $('ov').style.display='none';$('fl').style.opacity=0;cv.style.filter='';$('sub').textContent='';bundle.position.y=.82}
 function ov(h){$('ov').innerHTML=h;$('ov').style.display='flex'}
 function flash(c,o){const f=$('fl');f.style.transition='none';f.style.background=c;f.style.opacity=o;setTimeout(()=>{f.style.transition='opacity .5s';f.style.opacity=0},30)}
 function die(m){if(st!='play')return;st='crash';T=0;cause=m;shk=3;nz(.7,1,900);tone(90,.9,'sawtooth',.5,.3);flash('#fff',1)}
-function scare(){st='scare';T=0;cv.style.filter='';for(const a of an)endAn(a);an=[];$('sub').textContent='';sf=faceG(1);sf.position.set(0,0,-6);const l=new T3.PointLight(0xff2200,3,8);l.position.set(0,0,.6);sf.add(l);cam.add(sf);nz(2,.9,6000);tone(900,1.6,'sawtooth',.4,.3);tone(300,2,'square',.3,.5);tone(1500,1.2,'sawtooth',.2,.2)}
+function scare(){st='scare';T=0;cv.style.filter='';for(const a of an)endAn(a);an=[];$('sub').textContent='';cam.rotation.set(0,0,0);if(A){dg.gain.value=0;eng.frequency.value=30}
+sf=monG(1.15);sf.position.set(0,-.05,-.9);const l=new T3.PointLight(0xff2200,4,8);l.position.set(0,0,.7);sf.add(l);
+sf.arms=[-1,1].map(d=>{const a=armG();a.position.set(d*.5,-.35,-2.4);a.rotation.y=-d*.2;cam.add(a);return a});cam.add(sf);
+nz(.9,1.6,9000);nz(.4,1.5,400);tone(180,1,'sawtooth',.6,.2);tone(2200,.6,'square',.25,.3);tone(95,1.2,'square',.5,.4);flash('#fff',1)}
 function upd(dt){T+=dt;el+=dt;
 const tg=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);steer+=(tg-steer)*Math.min(1,dt*6);px+=steer*dt*5;car.position.x=px;car.rotation.y=-steer*.03;wheel.rotation.z=-steer*.8;
 v=20+el*.02;dist+=v*dt;look+=((K.Space||K.KeyS||K.ArrowDown||RB?1:0)-look)*Math.min(1,dt*7);
@@ -163,10 +177,10 @@ let f='';if(has(16)&&Math.sin(G*3)>.3)f+='invert(1) ';if(has(17)&&R()<.3)f+=`hue
 mir.material.emissive.setRGB(an.length?.4+.2*Math.sin(G*7):0,0,0);
 // пугалки
 nextMini-=dt;if(nextMini<=0){nextMini=12+R()*14;const k=R()*3|0;mini={t:0,k};dread+=5;
-if(k==0){const f=faceG(.5);f.position.set((R()-.5)*1.4,-.1,-1.9);f.rotation.y=(R()-.5);cam.add(f);mini.o=f;nz(.3,.6,6000);tone(700,.3,'sawtooth',.25,.4);flash('#fff',.4)}
-else if(k==1){shk=2;nz(.4,1,500);tone(50,.4,'square',.6)}
+if(k==0){const f=monG(.85);f.position.set((R()-.5)*.5,-.05,-1.05);f.rotation.y=(R()-.5)*.4;f.jaw.rotation.x=.7;cam.add(f);mini.o=f;shk=3;nz(.4,1.4,7000);tone(160,.4,'sawtooth',.6,.3);tone(1800,.25,'square',.25,.3);flash('#fff',.85)}
+else if(k==1){shk=2;nz(.5,1.4,500);tone(50,.5,'square',.8);flash('#000',.8)}
 else{const h=handG(0xbbbbbb,7);h.position.set((R()-.5)*.8,-.3,-1.3);h.rotation.x=Math.PI/2;cam.add(h);mini.o=h;shk=1.2;nz(.2,.8,800)}}
-if(mini){mini.t+=dt;if(mini.t>.4){mini.o&&cam.remove(mini.o);mini=null}}
+if(mini){mini.t+=dt;if(mini.t>(mini.k==0?.22:.4)){mini.o&&cam.remove(mini.o);mini=null}}
 if(A){eng.frequency.value=40+v*1.4;dg.gain.value=dread/100*.18;dr.frequency.value=38+dread*.3}
 hb-=dt;if(hb<=0&&dread>20){hb=60/(60+dread*1.2);tone(60,.15,'sine',.5,.5);setTimeout(()=>tone(55,.15,'sine',.35,.5),160)}
 // HUD
@@ -176,7 +190,10 @@ if(dread>=100)scare();else if(el>=300){st='win';T=0;ov('<h1 style="color:#8c8">�
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;G+=dt;
 if(st=='play')upd(dt);else if(st!='menu'){T+=dt;
 if(st=='crash'&&T>.6&&$('ov').style.display!='flex')ov('<h1 style="color:#c22">АВАРИЯ</h1><p>'+cause+'</p><small>Enter / клик — ещё раз</small>');
-if(st=='scare'){const k=Math.min(T/1.1,1);sf.position.z=-6+k*k*k*5.3;sf.position.x=(R()-.5)*.05*k;sf.rotation.z=Math.sin(T*7)*.1;sf.mouth.scale.y=1+2.5*Math.abs(Math.sin(T*16));shk=1.5;if(T>3&&$('ov').style.display!='flex')ov('<h1 style="color:#c00">ОНО ВЫБРАЛОСЬ</h1><small>Enter / клик — ещё раз</small>')}}
+if(st=='scare'){sf.position.z=-.9+Math.sin(T*55)*.06*(T<1.5?1:.3);sf.position.x=(R()-.5)*.07;sf.position.y=-.05+(R()-.5)*.05;sf.rotation.z=(R()-.5)*.18;sf.rotation.y=(R()-.5)*.2;sf.jaw.rotation.x=.25+.55*Math.abs(Math.sin(T*28));
+const k=Math.min(1,Math.max(0,(T-.12)/.2));sf.arms.forEach(a=>{a.position.z=-2.4+k*.7;a.f.forEach((f,j)=>f.rotation.x=.3+.5*Math.sin(T*14+j))});
+shk=3;const fl=$('fl');if(T<.7){fl.style.transition='none';fl.style.background=Math.floor(T*30)%2?'#fff':'#a00';fl.style.opacity=.6}else fl.style.opacity=0;
+if(T>3&&$('ov').style.display!='flex')ov('<h1 style="color:#c00">ОНО ВЫБРАЛОСЬ</h1><small>Enter / клик — ещё раз</small>')}}
 else{cam.rotation.y=Math.sin(G*.2)*.3;pol.intensity=.2}
 shk*=Math.pow(.02,dt);cam.position.set(-.4+(R()-.5)*shk*.06,1.15+(R()-.5)*shk*.06,.1);
 ren.render(scene,cam)}
