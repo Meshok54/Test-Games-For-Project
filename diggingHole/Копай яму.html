@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Копай яму</title>
+<meta name="claude:search" content="3D-игра про копание ямы в духе A Game About Digging A Hole. Игрок копает блоки, собирает руду и алмазы, продаёт их и покупает лопату, рюкзак, прыжок и реактивный ранец. Блочная графика без текстур, простые звуки.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#fff4d6;--ink:#2b1d12;--go:#ffb000}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#2b1d12;--ink:#fff4d6}}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+.box{position:fixed;background:var(--bg);border:3px solid var(--ink);border-radius:6px;padding:8px 12px}
+#hud{left:8px;top:calc(8px + env(safe-area-inset-top,0px));white-space:pre-line}
+#msg{left:50%;top:62%;transform:translateX(-50%);text-align:center;width:max-content;max-width:80vw}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:28px;text-shadow:0 0 3px #000;pointer-events:none}
+#panel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,88vw);max-height:85%;overflow:auto}
+button{font:inherit;font-weight:700;background:var(--go);color:#2b1d12;border:2px solid #2b1d12;border-radius:5px;padding:8px 12px;margin:4px 0;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.wide{display:block;width:100%;text-align:left}
+#touch{display:none}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(360px,80vw);height:26px;background:#2b1d12;border:3px solid #fff4d6;border-radius:6px;overflow:hidden;pointer-events:none}
+#bar i{display:block;height:100%}
+#bar b{position:absolute;inset:0;text-align:center;line-height:26px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+#touch button{position:fixed;width:52px;height:52px;margin:0;padding:0;touch-action:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="hud" class="box"></div><div id="cross">+</div><div id="msg" class="box" hidden></div>
+<div id="touch"></div><div id="bar"><i></i><b></b></div>
+<div id="panel" class="box"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const X0=-2,X1=14,Z1=16,DEPTH=120;
+const T={stone:['Камень',3,0x9a9a9a,.32,.1,35],coal:['Уголь',6,0x1c1c1c,.09,10,50],iron:['Железо',14,0xe8b090,.07,22,65],titan:['Титан',25,0xdfe8f5,.05,35,75],gold:['Золото',40,0xffd21f,.045,45,90],emerald:['Изумруд',65,0x19d96b,.035,60,100],ruby:['Рубин',100,0xff2266,.03,72,120],diamond:['Алмаз',250,0x66f0ff,.022,88,120],star:['Звёздный кристалл',600,0xc77dff,.012,102,120]};
+const UP={bat:['Батарея: +15 энергии',[40,120,350,900,2200]],shovel:['Лопата: больше сфера (5-е улучшение: бур)',[60,200,600,1500,4000]],bag:['Рюкзак: +10 мест',[50,150,400,1000,2500]],jump:['Суперпрыжок',[100,400,1200]],jet:['Реактивный ранец (держи прыжок)',[800,2000,5000]]};
+const fresh=()=>({money:0,up:{shovel:0,bag:0,jump:0,jet:0,bat:0},inv:{},e:30});
+let S=fresh();
+const maxE=()=>30+S.up.bat*15;
+try{const d=JSON.parse(localStorage.getItem('yama3'));if(d)S=d}catch(e){}
+const save=()=>{try{localStorage.setItem('yama3',JSON.stringify(S))}catch(e){}};
+
+let ac;
+function beep(f,d=.1,type='square',v=.08,to=f){
+ if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+ o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.05,200);
+cam.rotation.order='YXZ';
+const sky=new THREE.Color(0x87ceeb),dark=new THREE.Color(0x0d0a12);
+scene.background=sky.clone();
+scene.fog=new THREE.Fog(0x87ceeb,35,95);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const hemi=new THREE.HemisphereLight(0xcfe4ff,0x7a6248,.65);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d0,.85);sun.position.set(20,32,18);sun.target.position.set(6,0,5);scene.add(sun,sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,far:120});
+const lamp=new THREE.PointLight(0xffe0a0,0,12);scene.add(lamp);
+const resize=()=>{R.setSize(innerWidth,document.body.clientHeight);cam.aspect=innerWidth/document.body.clientHeight;cam.updateProjectionMatrix()};
+addEventListener('resize',resize);resize();
+
+const mats={};
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:.9}));
+function mesh(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=h>.3;m.receiveShadow=true;scene.add(m);return m}
+
+// двор
+const G=0x5d9e43,boxes=[];
+mesh(132,.2,60,G,6,-.1,-30);mesh(132,.2,58,G,6,-.1,45);mesh(58,.2,16,G,-31,-.1,8);mesh(58,.2,16,G,43,-.1,8);
+for(const[w,d,x,z]of[[16.5,.2,6,-.25],[16.5,.2,6,16.25],[.2,16.5,-2.25,8],[.2,16.5,14.25,8]])mesh(w,DEPTH,d,0x3a2a20,x,-DEPTH/2-.2,z);
+mesh(16,1,16,0x1a1418,6,-DEPTH-.5,8);
+function wall(w,h,d,c,x,y,z){mesh(w,h,d,c,x,y,z);boxes.push([x-w/2,x+w/2,y-h/2,y+h/2,z-d/2,z+d/2])}
+function house(x,z,w,d,c,face=1){
+ wall(w,3.6,d,c,x,1.8,z);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(.75,2.4,4).rotateY(Math.PI/4),mat(0x8c3b2e));roof.scale.set(w,1,d);roof.position.set(x,4.8,z);roof.castShadow=true;scene.add(roof);
+ const f=z+face*(d/2+.03);
+ mesh(1.1,2.1,.06,0x5a3a22,x,1.05,f);
+ for(const a of[-.32,.32]){mesh(1.5,1.2,.06,0xffffff,x+a*w,2,f);mesh(1.3,1,.1,0x6fa8d6,x+a*w,2,f)}
+}
+house(-6.5,-6.5,11,8,0xe9d8b4);
+// гараж с лавками
+mesh(13.4,.04,4.6,0x8f8f8f,6,.01,-4.3);
+wall(13.4,3.2,.25,0xd9c8a5,6,1.6,-6.6);wall(.25,3.2,4.4,0xd9c8a5,-.6,1.6,-4.4);wall(.25,3.2,4.4,0xd9c8a5,12.6,1.6,-4.4);
+wall(14,.25,5,0x8c3b2e,6,3.3,-4.4);
+for(const x of[5,6,7])mesh(.8,.9,.6,0xa8773f,x,.45,-6);
+// забор
+const planks=[];
+for(let x=-12;x<=24;x+=.4)planks.push([x,-11],[x,24]);
+for(let z=-11;z<=24;z+=.4)planks.push([-12,z],[24,z]);
+const fence=new THREE.InstancedMesh(new THREE.BoxGeometry(.32,1.8,.32),mat(0xb0814f),planks.length),mx=new THREE.Matrix4();
+planks.forEach(([x,z],n)=>fence.setMatrixAt(n,mx.makeTranslation(x,.9,z)));fence.castShadow=fence.receiveShadow=true;scene.add(fence);
+// соседи и лес
+for(const[x,z,c,f]of[[-21,4,0x9fb8c9,1],[33,2,0xd9a5a0,1],[-4,34,0xc9c49a,-1],[16,35,0xaeb9a0,-1],[27,-18,0xe0c090,1]])house(x,z,8,6,c,f);
+const trunk=new THREE.CylinderGeometry(.25,.35,2,6),crown=new THREE.ConeGeometry(1.8,5,8);
+for(let n=0;n<320;n++){
+ const a=Math.random()*6.28,r=34+Math.random()*30,x=6+Math.cos(a)*r,z=5+Math.sin(a)*r,k=.7+Math.random()*.7;
+ for(const[g,c,y]of[[trunk,0x6b4423,1],[crown,n%2?0x2f6b35:0x3d7f3a,4]]){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y*k,z);m.scale.setScalar(k);scene.add(m)}
+}
+function sign(text,x,y,z){
+ const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');
+ g.fillStyle='#2b1d12';g.fillRect(0,0,512,96);g.fillStyle='#ffd21f';g.font='bold 52px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,50);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(3.2,.6,1);s.position.set(x,y,z);scene.add(s);
+}
+const shops=[{id:'sell',x:2,z:-3,c:0x2e86de,name:'Скупка руды'},{id:'buy',x:10,z:-3,c:0xe8590c,name:'Магазин'}];
+for(const s of shops){wall(2.6,1,.9,s.c,s.x,.5,s.z);mesh(2.8,.1,1.1,0x6b4423,s.x,1.05,s.z);sign(s.name,s.x,2.5,s.z+.6)}
+
+// земля: поле плотности с шагом 25 см (>0 земля, <=0 воздух)
+const H=.125,NX=(X1-X0)/H+3,J0=Math.round(DEPTH/H),NY=J0+3,NZ=Z1/H+3,C=12,NC=Math.ceil(NX/C);
+const D=new Int8Array(NX*NY*NZ);
+const id=(i,j,k)=>i+NX*(k+NZ*j),cl=v=>Math.round(Math.max(-1,Math.min(1,v))*127);
+const wx=i=>(i-1)*H+X0,wz=k=>(k-1)*H,wy=j=>(j-J0)*H;
+for(let j=0;j<NY;j++)D.fill(cl(-wy(j)/(2*H)),id(0,j,0),id(0,j+1,0));
+function dens(x,y,z){
+ const a=Math.max(0,Math.min(NX-1.001,(x-X0)/H+1)),b=Math.max(0,Math.min(NY-1.001,(y+DEPTH)/H)),c=Math.max(0,Math.min(NZ-1.001,z/H+1));
+ const i=a|0,j=b|0,k=c|0,u=a-i,v=b-j,w=c-k,o=i+NX*(k+NZ*j),Z=NX,Y=NX*NZ;
+ const p=D[o]+(D[o+1]-D[o])*u,q=D[o+Y]+(D[o+Y+1]-D[o+Y])*u,r=D[o+Z]+(D[o+Z+1]-D[o+Z])*u,t=D[o+Y+Z]+(D[o+Y+Z+1]-D[o+Y+Z])*u;
+ const m=p+(q-p)*v;return m+(r+(t-r)*v-m)*w;
+}
+const inPit=(x,z)=>x>=X0&&x<=X1&&z>=0&&z<=Z1;
+const solid=(x,y,z)=>y<0?y<-DEPTH||!inPit(x,z)||dens(x,y,z)>0:boxes.some(b=>x>b[0]&&x<b[1]&&y>b[2]&&y<b[3]&&z>b[4]&&z<b[5]);
+
+const soil=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
+const layers=[[-.3,0x5cae3c],[-10,0x8b5a2b],[-35,0xa0522d],[-70,0x6e6a72],[-101,0x4a3a62],[-999,0x24304f]].map(([y,c])=>[y,new THREE.Color(c)]);
+const chunks={};
+function build(cx,cy,cz){
+ const pos=[],nor=[],col=[],ind=[],seen=new Map();
+ function vert(i,j,k){
+  const key=id(i,j,k);let n=seen.get(key);if(n!==undefined)return n;
+  let x=0,y=0,z=0,m=0;
+  for(let e=0;e<12;e++){
+   const ax=e>>2,a=[0,0,0];a[(ax+1)%3]=e&1;a[(ax+2)%3]=(e>>1)&1;
+   const b=a.slice();b[ax]=1;
+   const p=D[id(i+a[0],j+a[1],k+a[2])],q=D[id(i+b[0],j+b[1],k+b[2])];
+   if((p>0)===(q>0))continue;
+   const t=p/(p-q);a[ax]=t;x+=a[0];y+=a[1];z+=a[2];m++;
+  }
+  x=wx(i+x/m);y=wy(j+y/m);z=wz(k+z/m);
+  const h=H,g=[dens(x-h,y,z)-dens(x+h,y,z),dens(x,y-h,z)-dens(x,y+h,z),dens(x,y,z-h)-dens(x,y,z+h)],l=Math.hypot(...g)||1;
+  const push=Math.max(-h/2,Math.min(h/2,dens(x,y,z)*2*h/l));
+  x+=g[0]/l*push;y+=g[1]/l*push;z+=g[2]/l*push;
+  pos.push(x,y,z);nor.push(g[0]/l,g[1]/l,g[2]/l);
+  const c=layers.find(q=>y>q[0])[1],v=1;
+  col.push(c.r*v,c.g*v,c.b*v);
+  n=pos.length/3-1;seen.set(key,n);return n;
+ }
+ const size=[NX,NY,NZ],lo=[cx*C,cy*C,cz*C];
+ for(let j=lo[1];j<Math.min(lo[1]+C,NY-1);j++)for(let k=lo[2];k<Math.min(lo[2]+C,NZ-1);k++)for(let i=lo[0];i<Math.min(lo[0]+C,NX-1);i++){
+  const o=id(i,j,k),p=D[o]>0;
+  if((D[o+1]>0)===p&&(D[o+NX]>0)===p&&(D[o+NX*NZ]>0)===p)continue;
+  const g=[i,j,k];
+  for(let ax=0;ax<3;ax++){
+   const u=(ax+1)%3,v=(ax+2)%3,n=g.slice();n[ax]++;
+   if(!g[u]||!g[v]||g[u]>size[u]-2||g[v]>size[v]-2||(D[id(...n)]>0)===p)continue;
+   const q=[[1,1],[0,1],[0,0],[1,0]].map(([a,b])=>{const c=g.slice();c[u]-=a;c[v]-=b;return vert(...c)});
+   ind.push(q[0],q[1],q[2],q[0],q[2],q[3]);
+  }
+ }
+ const key=cx+','+cy+','+cz;
+ if(chunks[key]){scene.remove(chunks[key]);chunks[key].geometry.dispose()}
+ if(!ind.length)return;
+ const geo=new THREE.BufferGeometry();
+ for(const[name,a]of[['position',pos],['normal',nor],['color',col]])geo.setAttribute(name,new THREE.Float32BufferAttribute(a,3));
+ geo.setIndex(ind);const m=chunks[key]=new THREE.Mesh(geo,soil);m.castShadow=m.receiveShadow=true;scene.add(m);
+}
+for(let x=0;x<NC;x++)for(let y=Math.floor((J0-2)/C);y*C<NY;y++)for(let z=0;z<NC;z++)build(x,y,z);
+
+// камни и руда: настоящие предметы в земле
+const shapes={stone:new THREE.BoxGeometry(.33,.23,.26),coal:new THREE.DodecahedronGeometry(.22),iron:new THREE.SphereGeometry(.22,10,8),gold:new THREE.IcosahedronGeometry(.22),ruby:new THREE.BoxGeometry(.24,.38,.24),diamond:new THREE.OctahedronGeometry(.27),titan:new THREE.CylinderGeometry(.16,.16,.36,6),emerald:new THREE.CylinderGeometry(.13,.2,.34,6)};
+const ores=[];
+for(const t in T){const[,,c,den,min,max]=T[t];
+ const om=new THREE.MeshPhongMaterial({color:c,emissive:c,emissiveIntensity:t==='stone'||t==='coal'?0:.3,flatShading:true});
+ for(let n=(max-min)*256*den;n>0;n--){
+  const m=new THREE.Mesh(shapes[t]||shapes.diamond,om);
+  m.position.set(X0+.4+Math.random()*15.2,-min-Math.random()*(max-min-.4),.4+Math.random()*15.2);
+  m.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(m);ores.push({t,m,fall:false});
+ }
+}
+// дополнительные камни у поверхности
+for(let n=11*256*.9,om=ores[0].m.material;n>0;n--){
+ const m=new THREE.Mesh(shapes.stone,om);
+ m.position.set(X0+.4+Math.random()*15.2,-1-Math.random()*11,.4+Math.random()*15.2);
+ m.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(m);ores.push({t:'stone',m,fall:false});
+}
+// убирает куски земли, оторванные от основного пласта (в окрестности удара)
+function debris(a,b){
+ const w=b.map((v,n)=>v-a[n]+1),seen=new Uint8Array(w[0]*w[1]*w[2]),max=[NX-1,NY-1,NZ-1];let cut=false;
+ const local=(i,j,k)=>i-a[0]+w[0]*(k-a[2]+w[2]*(j-a[1]));
+ for(let j=a[1];j<=b[1];j++)for(let k=a[2];k<=b[2];k++)for(let i=a[0];i<=b[0];i++){
+  if(seen[local(i,j,k)]||D[id(i,j,k)]<=0)continue;
+  const stack=[[i,j,k]],part=[];let held=false;seen[local(i,j,k)]=1;
+  while(stack.length){
+   const q=stack.pop();part.push(id(...q));
+   for(let n=0;n<3;n++){
+    if((q[n]===a[n]&&(a[n]>0||n===1))||(q[n]===b[n]&&b[n]<max[n]))held=true;
+    for(const s of[-1,1]){
+     const r=q.slice();r[n]+=s;
+     if(r[n]<a[n]||r[n]>b[n]||seen[local(...r)]||D[id(...r)]<=0)continue;
+     seen[local(...r)]=1;stack.push(r);
+    }
+   }
+  }
+  if(!held){cut=true;for(const n of part)D[n]=-64}
+ }
+ return cut;
+}
+function carve(c,r){
+ const max=[NX-1,NY-1,NZ-1],mid=[(c.x-X0)/H+1,c.y/H+J0,c.z/H+1];
+ const box=pad=>[mid.map((v,n)=>Math.max(0,Math.min(max[n],Math.floor(v-r/H-pad)))),mid.map((v,n)=>Math.max(0,Math.min(max[n],Math.ceil(v+r/H+pad))))];
+ let[a,b]=box(3);
+ for(let j=a[1];j<=b[1];j++)for(let k=a[2];k<=b[2];k++)for(let i=a[0];i<=b[0];i++){
+  const d=cl((Math.hypot(wx(i)-c.x,wy(j)-c.y,wz(k)-c.z)-r)/(2*H)),n=id(i,j,k);
+  if(d<D[n])D[n]=d;
+ }
+ const big=box(10);if(debris(...big))[a,b]=big;
+ const f=v=>Math.max(0,Math.floor((v-2)/C)),g=v=>Math.floor((v+2)/C);
+ for(let x=f(a[0]);x<=Math.min(NC-1,g(b[0]));x++)for(let y=f(a[1]);y<=g(b[1]);y++)for(let z=f(a[2]);z<=Math.min(NC-1,g(b[2]));z++)build(x,y,z);
+ // предметы без опоры падают на дно
+ for(const o of ores){const q=o.m.position;
+  if(q.distanceTo(c)<r+2)o.fall=![[0,-.22,0],[.25,0,0],[-.25,0,0],[0,0,.25],[0,0,-.25],[0,.22,0]].some(([x,y,z])=>solid(q.x+x,q.y+y,q.z+z));
+ }
+}
+const fallOres=dt=>{for(const o of ores)if(o.fall){const q=o.m.position;if(solid(q.x,q.y-.18,q.z))o.fall=false;else q.y-=Math.min(.12,5*dt)}};
+
+const P={x:6,y:0,z:-1,vy:0,yaw:Math.PI,pitch:-.6,fuel:0,ground:true};
+function hits(x,y,z){
+ for(const a of[-.28,0,.28])for(const b of[-.28,0,.28])for(const h of[0,.4,.85,1.3,1.7])if(solid(x+a,y+h,z+b))return true;
+ return false;
+}
+function move(x,z){ // с подъёмом на пологие склоны
+ for(let up=0;up<=(P.ground?.3:0);up+=.05)if(!hits(x,P.y+up,z)){P.x=x;P.z=z;P.y+=up;return}
+}
+const count=()=>Object.values(S.inv).reduce((a,b)=>a+b,0),cap=()=>15+S.up.bag*10;
+let msgT;
+function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').hidden=true,1800)}
+const drill=()=>S.up.shovel>=5;
+// инструмент в руке
+scene.add(cam);
+const front=new THREE.MeshBasicMaterial({color:0xb8c0c8,depthTest:false}),wood=new THREE.MeshBasicMaterial({color:0x8a5a2b,depthTest:false}),tool=new THREE.Group();
+const part=(g,m,z)=>{const o=new THREE.Mesh(g,m);o.position.z=z;o.renderOrder=9;tool.add(o);return o};
+part(new THREE.BoxGeometry(.03,.03,.35),wood,0);
+const blade=part(new THREE.BoxGeometry(.12,.015,.14),front,-.24);
+const bit=part(new THREE.ConeGeometry(.07,.22,6).rotateX(-Math.PI/2),front,-.28);
+tool.position.set(.25,-.22,-.5);cam.add(tool);
+let swing=0;
+function dig(){
+ const d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),p=new THREE.Vector3();
+ let found=false,dist=0;
+ for(;dist<3.5&&!found;dist+=.05){p.copy(cam.position).addScaledVector(d,dist);found=solid(p.x,p.y,p.z)}
+ // сначала проверяем, не смотрим ли мы на камень или руду
+ const hit=new THREE.Raycaster(cam.position.clone(),d,0,found?dist+.1:3.5).intersectObjects(ores.map(o=>o.m))[0];
+ if(hit){
+  if(count()>=cap()){say('Рюкзак полон. Продай руду (R: наверх)');beep(120,.2);return}
+  const n=ores.findIndex(o=>o.m===hit.object),o=ores[n];
+  S.inv[o.t]=(S.inv[o.t]||0)+1;scene.remove(o.m);ores.splice(n,1);swing=.2;
+  say('+1 '+T[o.t][0]);beep(600,.18,'triangle',.15,1200);save();return;
+ }
+ if(!found||!inPit(p.x,p.z)||p.y<-DEPTH)return;
+ const r=drill()?.48:[.36,.45,.54,.63,.72][S.up.shovel];
+ p.addScaledVector(d,r*.35);
+ if(S.e<=0){say('Энергия кончилась. Восстанови её в оранжевой лавке (R: наверх)');beep(120,.2);return}
+ S.e--;save();carve(p,r);swing=.2;
+ beep(drill()?90:150,.09,drill()?'sawtooth':'square',.07,50);
+}
+
+const bombs=[],flash=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xffa020,transparent:true,opacity:0}));
+scene.add(flash);flash.visible=false;
+function throwBomb(){
+ if(!S.tnt){say('Динамита нет. Купи его в оранжевой лавке');return}
+ const d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),p=cam.position.clone();
+ for(let t=0;t<5&&!solid(p.x,p.y,p.z);t+=.05)p.addScaledVector(d,.05);
+ if(!solid(p.x,p.y,p.z)||!inPit(p.x,p.z)||p.y>.1){say('Наведи прицел на землю в яме');return}
+ const m=mesh(.14,.4,.14,0xd62f1f,p.x-d.x*.15,p.y-d.y*.15,p.z-d.z*.15);
+ S.tnt--;save();bombs.push({m,p,t:2.5,n:3});say('Фитиль горит, отойди!');
+}
+function tickBombs(dt){
+ if(flash.visible){flash.scale.addScalar(dt*9);flash.material.opacity-=dt*2.5;flash.visible=flash.material.opacity>0}
+ for(let i=bombs.length;i--;){const b=bombs[i];b.t-=dt;
+  if(b.t<b.n*.8){b.n--;beep(900,.07,'square',.08)}
+  if(b.t>0)continue;
+  scene.remove(b.m);bombs.splice(i,1);carve(b.p,2);
+  flash.position.copy(b.p);flash.scale.setScalar(.5);flash.material.opacity=.8;flash.visible=true;
+  beep(150,.7,'sawtooth',.3,25);beep(80,.9,'square',.2,20);
+ }
+}
+
+let open=null;
+const nearShop=()=>shops.find(s=>Math.hypot(P.x-s.x,P.z-s.z)<2.6&&Math.abs(P.y)<1.5);
+function panel(id){
+ open=id;const p=$('panel');p.hidden=false;keys.clear();if(document.pointerLockElement)document.exitPointerLock();
+ p.innerHTML='';
+ const add=(tag,text,fn,off)=>{const e=document.createElement(tag);e.textContent=text;if(fn){e.onclick=fn;e.className='wide';e.disabled=!!off}p.append(e);return e};
+ if(id==='start'){
+  add('h2','Копай яму');
+  add('p','Копай, нажимай на камни и руду в земле, чтобы собрать их, продавай её в синей лавке и покупай улучшения в оранжевой. Чем глубже, тем дороже находки.');
+  add('p','WASD: ходить. Мышь: смотреть. Левая кнопка: копать (с буром можно держать). Пробел: прыжок и ранец. E: лавка. F: динамит. R: подняться наверх. Esc: пауза.');
+  add('button','Играть',close);
+  add('button','Сбросить прогресс',()=>{S=fresh();save();say('Прогресс сброшен')});
+  return;
+ }
+ add('h2',(id==='sell'?'Скупка руды':'Магазин')+': '+S.money+' $');
+ if(id==='sell'){
+  let sum=0;
+  for(const t in S.inv){const v=S.inv[t]*T[t][1];sum+=v;add('p',T[t][0]+' × '+S.inv[t]+' = '+v+' $')}
+  add('button',sum?'Продать всё за '+sum+' $':'Рюкзак пуст',()=>{S.money+=sum;S.inv={};save();beep(500,.3,'triangle',.2,1500);panel(id)},!sum);
+ }else{
+  const need=maxE()-S.e,cost=Math.min(S.money,5);
+  add('button',need?'Восстановить энергию ('+S.e+'/'+maxE()+'): '+(cost?cost+' $':'бесплатно'):'Энергия полная',()=>{S.money-=cost;S.e=maxE();save();beep(400,.3,'sine',.15,900);panel(id)},!need);
+  add('button','Динамит (у тебя '+(S.tnt||0)+') 100 $',()=>{S.money-=100;S.tnt=(S.tnt||0)+1;save();beep(300,.2,'square',.1,700);panel(id)},S.money<100);
+  for(const u in UP){
+  const[name,prices]=UP[u],l=S.up[u],c=prices[l];
+  add('button',name+' (ур. '+l+'/'+prices.length+') '+(c?c+' $':'максимум'),()=>{S.money-=c;S.up[u]++;save();if(u==='shovel'&&drill())say('Теперь у тебя бур! Держи кнопку копания');beep(300,.3,'sawtooth',.1,900);panel(id)},!c||S.money<c);
+ }}
+ add('button','Закрыть',close);
+}
+function close(){
+ open=null;$('panel').hidden=true;
+ ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+ if(!touch)lock();
+}
+const lock=()=>{try{const r=R.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+
+const keys=new Set();
+let digging=false,clicked=false,drag=null,cool=0;
+const touch=matchMedia('(pointer:coarse)').matches;
+function press(c){
+ if(c==='KeyE'){if(open&&open!=='start')close();else if(!open&&nearShop())panel(nearShop().id)}
+ if(c==='KeyF'&&!open)throwBomb();
+ if(c==='KeyR'&&!open){P.x=6;P.y=0;P.z=-1;P.vy=0;beep(200,.4,'sine',.15,800)}
+}
+addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault();if(!e.repeat)press(e.code);if(!open)keys.add(e.code);if(e.code==='Escape'&&!open)panel('start')});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>{keys.clear();digging=false});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!open&&!touch)panel('start')});
+const look=(dx,dy)=>{P.yaw-=dx*.0025;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-dy*.0025))};
+R.domElement.addEventListener('pointerdown',e=>{if(open)return;drag={x:e.clientX,y:e.clientY};if(!touch){digging=clicked=true;if(!document.pointerLockElement)lock()}});
+addEventListener('pointermove',e=>{
+ if(open)return;
+ if(document.pointerLockElement)look(e.movementX,e.movementY);
+ else if(drag){look((e.clientX-drag.x)*2,(e.clientY-drag.y)*2);drag={x:e.clientX,y:e.clientY}}
+});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){digging=false}drag=null});
+if(touch){
+ $('touch').style.display='block';
+ for(const[label,code,x,y]of[['▲','KeyW',64,124],['◀','KeyA',8,68],['▼','KeyS',64,68],['▶','KeyD',120,68],['⛏','dig',-8,68],['⤒','Space',-68,68],['E','KeyE',-8,128],['R','KeyR',-68,128],['💣','KeyF',-128,68]]){
+  const b=document.createElement('button');b.textContent=label;b.style[x<0?'right':'left']=Math.abs(x)+'px';b.style.bottom='calc('+y+'px + env(safe-area-inset-bottom,0px))';
+  b.onpointerdown=()=>{if(open&&code!=='KeyE')return;if(code==='dig')digging=clicked=true;else{keys.add(code);press(code)}};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(code==='dig')digging=false;else keys.delete(code)};
+  $('touch').append(b);
+ }
+}
+
+let last=performance.now();
+function loop(now){
+ requestAnimationFrame(loop);
+ const dt=Math.min((now-last)/1000,.04);last=now;
+ if(!open){
+  const f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),r=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),sp=4.5*dt/(Math.hypot(f,r)||1);
+  const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);
+  const nx=Math.max(-11.5,Math.min(23.5,P.x+(-sn*f+cs*r)*sp)),nz=Math.max(-6.1,Math.min(23.5,P.z+(-cs*f-sn*r)*sp));
+  move(nx,P.z);
+  move(P.x,nz);
+  if(P.ground)P.fuel=S.up.jet*1.5;
+  if(keys.has('Space')){
+   if(P.ground){P.vy=[7,8.5,10,11.5][S.up.jump];beep(220,.15,'sine',.12,440)}
+   else if(P.fuel>0&&P.vy<4){P.vy=Math.min(5,P.vy+40*dt);P.fuel-=dt;if(Math.random()<.2)beep(70+Math.random()*40,.1,'sawtooth',.05)}
+  }
+  P.vy=Math.max(-15,P.vy-20*dt);
+  const ny=P.y+P.vy*dt;
+  P.ground=false;
+  if(!hits(P.x,ny,P.z))P.y=ny;
+  else{if(P.vy<0){while(!hits(P.x,P.y-.02,P.z))P.y-=.02;P.ground=true}P.vy=0}
+  cool-=dt;fallOres(dt);tickBombs(dt);
+  for(const o of ores)o.m.visible=Math.abs(o.m.position.y-P.y)<9;
+  if(cool<=0&&(clicked||(digging&&drill()))){dig();cool=drill()?.12:.25}
+  clicked=false;swing=Math.max(0,swing-dt);
+  blade.visible=!drill();bit.visible=drill();bit.rotation.z+=digging&&drill()?dt*30:0;
+  tool.rotation.x=drill()?0:-swing*4;
+ }
+ cam.position.set(P.x,P.y+1.55,P.z);cam.rotation.set(P.pitch,P.yaw,0);
+ lamp.position.copy(cam.position);
+ const deep=Math.min(1,Math.max(0,-P.y/20));
+ scene.background.copy(sky).lerp(dark,deep);lamp.intensity=deep*.9;hemi.intensity=.65-.3*deep;scene.fog.color.copy(scene.background);
+ const s=nearShop();
+ $('hud').textContent=`Деньги: ${S.money} $\nДинамит: ${S.tnt||0} [F]\nРюкзак: ${count()}/${cap()}\nГлубина: ${Math.max(0,Math.round(-P.y))} м`+(S.up.jet?`\nТопливо: ${P.fuel.toFixed(1)} с`:'')+(s?`\n[E] ${s.name}`:'');
+ const k=S.e/maxE(),fill=$('bar').firstChild;fill.style.width=k*100+'%';fill.style.background=k>.3?'#ffb000':'#e03c28';$('bar').lastChild.textContent='Энергия '+S.e+' / '+maxE();
+ R.render(scene,cam);
+}
+panel('start');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
