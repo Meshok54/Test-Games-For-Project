@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Копай яму</title>
-<meta name="claude:search" content="3D-игра про копание ямы в духе A Game About Digging A Hole. Игрок копает блоки, собирает руду и алмазы, продаёт их и покупает лопату, рюкзак, прыжок и реактивный ранец. Блочная графика без текстур, простые звуки.">
+<meta name="claude:search" content="3D-игра про копание ямы в духе A Game About Digging A Hole. Игрок копает блоки, собирает руду и алмазы, продаёт их и покупает лопату, рюкзак, прыжок и реактивный ранец. Новогодний задний двор: снег, ёлка, гирлянды; простые звуки.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:light;--bg:#fff4d6;--ink:#2b1d12;--go:#ffb000}
@@ -55,9 +55,9 @@ const R=new THREE.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.05,200);
 cam.rotation.order='YXZ';
-const sky=new THREE.Color(0x87ceeb),dark=new THREE.Color(0x0d0a12);
+const sky=new THREE.Color(0x6685b0),dark=new THREE.Color(0x0d0a12);
 scene.background=sky.clone();
-scene.fog=new THREE.Fog(0x87ceeb,35,95);
+scene.fog=new THREE.Fog(0x6685b0,30,90);
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const hemi=new THREE.HemisphereLight(0xcfe4ff,0x7a6248,.65);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d0,.85);sun.position.set(20,32,18);sun.target.position.set(6,0,5);scene.add(sun,sun.target);
@@ -72,7 +72,7 @@ const mat=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:c,roughness
 function mesh(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=h>.3;m.receiveShadow=true;scene.add(m);return m}
 
 // двор
-const G=0x5d9e43,boxes=[];
+const G=0xe6eef6,boxes=[];
 mesh(132,.2,60,G,6,-.1,-30);mesh(132,.2,58,G,6,-.1,45);mesh(58,.2,16,G,-31,-.1,8);mesh(58,.2,16,G,43,-.1,8);
 for(const[w,d,x,z]of[[16.5,.2,6,-.25],[16.5,.2,6,16.25],[.2,16.5,-2.25,8],[.2,16.5,14.25,8]])mesh(w,DEPTH,d,0x3a2a20,x,-DEPTH/2-.2,z);
 mesh(16,1,16,0x1a1418,6,-DEPTH-.5,8);
@@ -98,11 +98,50 @@ const fence=new THREE.InstancedMesh(new THREE.BoxGeometry(.32,1.8,.32),mat(0xb08
 planks.forEach(([x,z],n)=>fence.setMatrixAt(n,mx.makeTranslation(x,.9,z)));fence.castShadow=fence.receiveShadow=true;scene.add(fence);
 // соседи и лес
 for(const[x,z,c,f]of[[-21,4,0x9fb8c9,1],[33,2,0xd9a5a0,1],[-4,34,0xc9c49a,-1],[16,35,0xaeb9a0,-1],[27,-18,0xe0c090,1]])house(x,z,8,6,c,f);
-const trunk=new THREE.CylinderGeometry(.25,.35,2,6),crown=new THREE.ConeGeometry(1.8,5,8);
+const trunk=new THREE.CylinderGeometry(.25,.35,2,6),crown=new THREE.ConeGeometry(1.8,5,8),snowcap=new THREE.ConeGeometry(.63,1.6,8);
 for(let n=0;n<320;n++){
  const a=Math.random()*6.28,r=34+Math.random()*30,x=6+Math.cos(a)*r,z=5+Math.sin(a)*r,k=.7+Math.random()*.7;
- for(const[g,c,y]of[[trunk,0x6b4423,1],[crown,n%2?0x2f6b35:0x3d7f3a,4]]){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y*k,z);m.scale.setScalar(k);scene.add(m)}
+ for(const[g,c,y]of[[trunk,0x6b4423,1],[crown,n%2?0x1f4f35:0x2a6040,4],[snowcap,0xf2f6fa,5.75]]){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y*k,z);m.scale.setScalar(k);scene.add(m)}
 }
+// новогодние украшения
+const bulb=new THREE.SphereGeometry(.09,8,6),lights=[0xff3030,0xffd21f,0x30ff60,0x40a0ff,0xff50d0].map(c=>new THREE.MeshBasicMaterial({color:c}));
+let bulbs=[];
+function lamp1(x,y,z,n){const m=new THREE.Mesh(bulb,lights[n%5]);m.position.set(x,y,z);scene.add(m);bulbs.push(m)}
+function garland(x0,x1,y,z){for(let n=0,x=x0;x<=x1;x+=.35,n++)lamp1(x,y-Math.abs(Math.sin(n*.8))*.22,z,n)}
+garland(-.9,12.9,3.2,-1.86);garland(-11.8,-1.2,3.55,-2.4);
+for(const x of[-.6,12.6])for(let n=0;n<9;n++)lamp1(x,.3+n*.32,-2.15,n);
+mesh(14.1,.12,5.1,0xf2f6fa,6,3.49,-4.4);
+// венок на двери
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.33,.09,8,20),mat(0x1f6b35));ring.position.set(-6.5,1.6,-2.42);scene.add(ring);
+mesh(.22,.14,.08,0xd62f1f,-6.5,1.27,-2.32);
+// ёлка со звездой и подарками
+const EX=19,EZ=8;
+wall(.6,1,.6,0x6b4423,EX,.5,EZ);
+for(const[r,y]of[[2.6,2],[2.1,3.4],[1.55,4.7],[1,5.8]]){
+ const c=new THREE.Mesh(new THREE.ConeGeometry(r,2,14),mat(0x1f6b35));c.position.set(EX,y,EZ);c.castShadow=true;scene.add(c);
+ for(let n=0;n<r*7;n++){const a=n*6.283/(r*7);lamp1(EX+Math.cos(a)*r*.86,y-.7,EZ+Math.sin(a)*r*.86,n+Math.round(y))}
+}
+const star=new THREE.Mesh(new THREE.OctahedronGeometry(.45),new THREE.MeshBasicMaterial({color:0xffe040}));star.position.set(EX,7.15,EZ);scene.add(star);
+for(const[x,z,s,c]of[[-1.7,1,.8,0xd62f1f],[1.5,1.6,.6,0x2e86de],[-.3,-2,.7,0x8e44ad],[1.9,-.9,.5,0xe8a90c]]){mesh(s,s,s,c,EX+x,s/2,EZ+z);mesh(s+.02,s+.02,s*.18,0xffffff,EX+x,s/2,EZ+z)}
+// снеговик
+for(const[r,y]of[[.65,.55],[.45,1.45],[.3,2.1]]){const b=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(0xffffff));b.position.set(-5,y,6);b.castShadow=true;scene.add(b)}
+const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.35,8).rotateZ(-Math.PI/2),mat(0xff8c1a));nose.position.set(-4.55,2.1,6);scene.add(nose);
+for(const z of[5.88,6.12])mesh(.06,.06,.06,0x111111,-4.72,2.2,z);
+mesh(.4,.35,.4,0x222222,-5,2.5,6);
+// падающий снег
+const flakes=new Float32Array(9000);
+for(let i=0;i<9000;i+=3){flakes[i]=Math.random()*52-20;flakes[i+1]=Math.random()*18;flakes[i+2]=Math.random()*45-15}
+const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(flakes,3));
+const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.09}));snow.frustumCulled=false;scene.add(snow);
+let time=0,phase=0;
+function xmas(dt){
+ time+=dt;
+ for(let i=0;i<9000;i+=3){flakes[i]+=Math.sin(time+i)*dt*.25;flakes[i+1]-=dt*(.8+i%7*.1);if(flakes[i+1]<0)flakes[i+1]=18}
+ snowGeo.attributes.position.needsUpdate=true;
+ const p=Math.floor(time*2)%5;
+ if(p!==phase){phase=p;bulbs.forEach((b,n)=>b.material=lights[(n+p)%5])}
+}
+
 function sign(text,x,y,z){
  const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');
  g.fillStyle='#2b1d12';g.fillRect(0,0,512,96);g.fillStyle='#ffd21f';g.font='bold 52px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,50);
@@ -127,7 +166,7 @@ const inPit=(x,z)=>x>=X0&&x<=X1&&z>=0&&z<=Z1;
 const solid=(x,y,z)=>y<0?y<-DEPTH||!inPit(x,z)||dens(x,y,z)>0:boxes.some(b=>x>b[0]&&x<b[1]&&y>b[2]&&y<b[3]&&z>b[4]&&z<b[5]);
 
 const soil=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
-const layers=[[-.3,0x5cae3c],[-10,0x8b5a2b],[-35,0xa0522d],[-70,0x6e6a72],[-101,0x4a3a62],[-999,0x24304f]].map(([y,c])=>[y,new THREE.Color(c)]);
+const layers=[[-.3,0xf2f6fa],[-10,0x8b5a2b],[-35,0xa0522d],[-70,0x6e6a72],[-101,0x4a3a62],[-999,0x24304f]].map(([y,c])=>[y,new THREE.Color(c)]);
 const chunks={};
 function build(cx,cy,cz){
  const pos=[],nor=[],col=[],ind=[],seen=new Map();
@@ -169,11 +208,13 @@ function build(cx,cy,cz){
  for(const[name,a]of[['position',pos],['normal',nor],['color',col]])geo.setAttribute(name,new THREE.Float32BufferAttribute(a,3));
  geo.setIndex(ind);const m=chunks[key]=new THREE.Mesh(geo,soil);m.castShadow=m.receiveShadow=true;scene.add(m);
 }
-for(let x=0;x<NC;x++)for(let y=Math.floor((J0-2)/C);y*C<NY;y++)for(let z=0;z<NC;z++)build(x,y,z);
+const buildGround=()=>{for(let x=0;x<NC;x++)for(let y=Math.floor((J0-2)/C);y*C<NY;y++)for(let z=0;z<NC;z++)build(x,y,z);};
+buildGround();
 
 // камни и руда: настоящие предметы в земле
 const shapes={stone:new THREE.BoxGeometry(.33,.23,.26),coal:new THREE.DodecahedronGeometry(.22),iron:new THREE.SphereGeometry(.22,10,8),gold:new THREE.IcosahedronGeometry(.22),ruby:new THREE.BoxGeometry(.24,.38,.24),diamond:new THREE.OctahedronGeometry(.27),titan:new THREE.CylinderGeometry(.16,.16,.36,6),emerald:new THREE.CylinderGeometry(.13,.2,.34,6)};
 const ores=[];
+function spawnOres(){
 for(const t in T){const[,,c,den,min,max]=T[t];
  const om=new THREE.MeshPhongMaterial({color:c,emissive:c,emissiveIntensity:t==='stone'||t==='coal'?0:.3,flatShading:true});
  for(let n=(max-min)*256*den;n>0;n--){
@@ -188,6 +229,8 @@ for(let n=11*256*.9,om=ores[0].m.material;n>0;n--){
  m.position.set(X0+.4+Math.random()*15.2,-1-Math.random()*11,.4+Math.random()*15.2);
  m.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(m);ores.push({t:'stone',m,fall:false});
 }
+}
+spawnOres();
 // убирает куски земли, оторванные от основного пласта (в окрестности удара)
 function debris(a,b){
  const w=b.map((v,n)=>v-a[n]+1),seen=new Uint8Array(w[0]*w[1]*w[2]),max=[NX-1,NY-1,NZ-1];let cut=false;
@@ -269,25 +312,38 @@ function dig(){
  beep(drill()?90:150,.09,drill()?'sawtooth':'square',.07,50);
 }
 
+const TNT=[['tnt','Динамит',100,2,'F'],['tnt2','Ящик динамита ×2',500,2.52,'G'],['tnt5','Большой ящик ×5',1000,3.42,'H']];
 const bombs=[],flash=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xffa020,transparent:true,opacity:0}));
 scene.add(flash);flash.visible=false;
-function throwBomb(){
- if(!S.tnt){say('Динамита нет. Купи его в оранжевой лавке');return}
+function throwBomb(kind){
+ const[key,name,,radius]=TNT[kind],size=1+kind*.8;
+ if(!S[key]){say(name+': нет в запасе. Купи в оранжевой лавке');return}
  const d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),p=cam.position.clone();
  for(let t=0;t<5&&!solid(p.x,p.y,p.z);t+=.05)p.addScaledVector(d,.05);
  if(!solid(p.x,p.y,p.z)||!inPit(p.x,p.z)||p.y>.1){say('Наведи прицел на землю в яме');return}
- const m=mesh(.14,.4,.14,0xd62f1f,p.x-d.x*.15,p.y-d.y*.15,p.z-d.z*.15);
- S.tnt--;save();bombs.push({m,p,t:2.5,n:3});say('Фитиль горит, отойди!');
+ const m=mesh(.14*size*(kind?2:1),kind?.22*size:.4,.14*size*(kind?1.5:1),kind?0xa0522d:0xd62f1f,p.x-d.x*.15,p.y-d.y*.15,p.z-d.z*.15);
+ S[key]--;save();bombs.push({m,p,r:radius,t:2.5,n:3});say('Фитиль горит, отойди!');
 }
 function tickBombs(dt){
  if(flash.visible){flash.scale.addScalar(dt*9);flash.material.opacity-=dt*2.5;flash.visible=flash.material.opacity>0}
  for(let i=bombs.length;i--;){const b=bombs[i];b.t-=dt;
   if(b.t<b.n*.8){b.n--;beep(900,.07,'square',.08)}
   if(b.t>0)continue;
-  scene.remove(b.m);bombs.splice(i,1);carve(b.p,2);
-  flash.position.copy(b.p);flash.scale.setScalar(.5);flash.material.opacity=.8;flash.visible=true;
+  scene.remove(b.m);bombs.splice(i,1);carve(b.p,b.r);
+  flash.position.copy(b.p);flash.scale.setScalar(b.r/4);flash.material.opacity=.8;flash.visible=true;
   beep(150,.7,'sawtooth',.3,25);beep(80,.9,'square',.2,20);
  }
+}
+
+function resetWorld(){
+ for(let j=0;j<NY;j++)D.fill(cl(-wy(j)/(2*H)),id(0,j,0),id(0,j+1,0));
+ for(const k in chunks){scene.remove(chunks[k]);chunks[k].geometry.dispose();delete chunks[k]}
+ buildGround();
+ for(const o of ores)scene.remove(o.m);
+ ores.length=0;spawnOres();
+ for(const b of bombs)scene.remove(b.m);
+ bombs.length=0;flash.visible=false;
+ P.x=6;P.y=0;P.z=-1;P.vy=0;P.fuel=0;
 }
 
 let open=null;
@@ -299,9 +355,9 @@ function panel(id){
  if(id==='start'){
   add('h2','Копай яму');
   add('p','Копай, нажимай на камни и руду в земле, чтобы собрать их, продавай её в синей лавке и покупай улучшения в оранжевой. Чем глубже, тем дороже находки.');
-  add('p','WASD: ходить. Мышь: смотреть. Левая кнопка: копать (с буром можно держать). Пробел: прыжок и ранец. E: лавка. F: динамит. R: подняться наверх. Esc: пауза.');
+  add('p','WASD: ходить. Мышь: смотреть. Левая кнопка: копать (с буром можно держать). Пробел: прыжок и ранец. E: лавка. F, G, H: динамит трёх размеров. R: подняться наверх. Esc: пауза.');
   add('button','Играть',close);
-  add('button','Сбросить прогресс',()=>{S=fresh();save();say('Прогресс сброшен')});
+  add('button','Сбросить прогресс',()=>{S=fresh();save();resetWorld();say('Прогресс и яма сброшены')});
   return;
  }
  add('h2',(id==='sell'?'Скупка руды':'Магазин')+': '+S.money+' $');
@@ -312,7 +368,7 @@ function panel(id){
  }else{
   const need=maxE()-S.e,cost=Math.min(S.money,5);
   add('button',need?'Восстановить энергию ('+S.e+'/'+maxE()+'): '+(cost?cost+' $':'бесплатно'):'Энергия полная',()=>{S.money-=cost;S.e=maxE();save();beep(400,.3,'sine',.15,900);panel(id)},!need);
-  add('button','Динамит (у тебя '+(S.tnt||0)+') 100 $',()=>{S.money-=100;S.tnt=(S.tnt||0)+1;save();beep(300,.2,'square',.1,700);panel(id)},S.money<100);
+  for(const[key,name,price]of TNT)add('button',name+' (у тебя '+(S[key]||0)+') '+price+' $',()=>{S.money-=price;S[key]=(S[key]||0)+1;save();beep(300,.2,'square',.1,700);panel(id)},S.money<price);
   for(const u in UP){
   const[name,prices]=UP[u],l=S.up[u],c=prices[l];
   add('button',name+' (ур. '+l+'/'+prices.length+') '+(c?c+' $':'максимум'),()=>{S.money-=c;S.up[u]++;save();if(u==='shovel'&&drill())say('Теперь у тебя бур! Держи кнопку копания');beep(300,.3,'sawtooth',.1,900);panel(id)},!c||S.money<c);
@@ -331,11 +387,20 @@ let digging=false,clicked=false,drag=null,cool=0;
 const touch=matchMedia('(pointer:coarse)').matches;
 function press(c){
  if(c==='KeyE'){if(open&&open!=='start')close();else if(!open&&nearShop())panel(nearShop().id)}
- if(c==='KeyF'&&!open)throwBomb();
+ const n=['KeyF','KeyG','KeyH'].indexOf(c);if(n>=0&&!open)throwBomb(n);
  if(c==='KeyR'&&!open){P.x=6;P.y=0;P.z=-1;P.vy=0;beep(200,.4,'sine',.15,800)}
 }
 addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault();if(!e.repeat)press(e.code);if(!open)keys.add(e.code);if(e.code==='Escape'&&!open)panel('start')});
 addEventListener('keyup',e=>keys.delete(e.code));
+// чит-код aezakmi (по клавишам, работает при любой раскладке)
+let typed='';
+addEventListener('keydown',e=>{
+ if(e.repeat||!e.code.startsWith('Key'))return;
+ typed=(typed+e.code.slice(3)).slice(-7);
+ if(typed!=='AEZAKMI')return;
+ typed='';S.money+=1e12;save();say('Чит-код активирован');beep(500,.5,'triangle',.2,1600);
+ if(open==='sell'||open==='buy')panel(open);
+});
 addEventListener('blur',()=>{keys.clear();digging=false});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!open&&!touch)panel('start')});
 const look=(dx,dy)=>{P.yaw-=dx*.0025;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-dy*.0025))};
@@ -348,7 +413,7 @@ addEventListener('pointermove',e=>{
 addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){digging=false}drag=null});
 if(touch){
  $('touch').style.display='block';
- for(const[label,code,x,y]of[['▲','KeyW',64,124],['◀','KeyA',8,68],['▼','KeyS',64,68],['▶','KeyD',120,68],['⛏','dig',-8,68],['⤒','Space',-68,68],['E','KeyE',-8,128],['R','KeyR',-68,128],['💣','KeyF',-128,68]]){
+ for(const[label,code,x,y]of[['▲','KeyW',64,124],['◀','KeyA',8,68],['▼','KeyS',64,68],['▶','KeyD',120,68],['⛏','dig',-8,68],['⤒','Space',-68,68],['E','KeyE',-8,128],['R','KeyR',-68,128],['💣','KeyF',-128,68],['×2','KeyG',-8,188],['×5','KeyH',-68,188]]){
   const b=document.createElement('button');b.textContent=label;b.style[x<0?'right':'left']=Math.abs(x)+'px';b.style.bottom='calc('+y+'px + env(safe-area-inset-bottom,0px))';
   b.onpointerdown=()=>{if(open&&code!=='KeyE')return;if(code==='dig')digging=clicked=true;else{keys.add(code);press(code)}};
   b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(code==='dig')digging=false;else keys.delete(code)};
@@ -388,8 +453,9 @@ function loop(now){
  const deep=Math.min(1,Math.max(0,-P.y/20));
  scene.background.copy(sky).lerp(dark,deep);lamp.intensity=deep*.9;hemi.intensity=.65-.3*deep;scene.fog.color.copy(scene.background);
  const s=nearShop();
- $('hud').textContent=`Деньги: ${S.money} $\nДинамит: ${S.tnt||0} [F]\nРюкзак: ${count()}/${cap()}\nГлубина: ${Math.max(0,Math.round(-P.y))} м`+(S.up.jet?`\nТопливо: ${P.fuel.toFixed(1)} с`:'')+(s?`\n[E] ${s.name}`:'');
+ $('hud').textContent=`Деньги: ${S.money} $\nДинамит: ${S.tnt||0} [F] · ${S.tnt2||0} [G] · ${S.tnt5||0} [H]\nРюкзак: ${count()}/${cap()}\nГлубина: ${Math.max(0,Math.round(-P.y))} м`+(S.up.jet?`\nТопливо: ${P.fuel.toFixed(1)} с`:'')+(s?`\n[E] ${s.name}`:'');
  const k=S.e/maxE(),fill=$('bar').firstChild;fill.style.width=k*100+'%';fill.style.background=k>.3?'#ffb000':'#e03c28';$('bar').lastChild.textContent='Энергия '+S.e+' / '+maxE();
+ xmas(dt);
  R.render(scene,cam);
 }
 panel('start');
